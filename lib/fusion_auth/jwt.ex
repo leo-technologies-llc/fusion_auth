@@ -15,6 +15,7 @@ defmodule FusionAuth.JWT do
   @jwt_reconcile_url "/api/jwt/reconcile"
   @jwt_public_key_url "/api/jwt/public-key"
   @jwt_refresh_url "/api/jwt/refresh"
+  @cookie_value ~r/\A[\x21\x23-\x2B\x2D-\x3A\x3C-\x5B\x5D-\x7E]+\z/
   @jwt_validate_url "/api/jwt/validate"
 
   @doc """
@@ -38,20 +39,27 @@ defmodule FusionAuth.JWT do
       }
       iex>
 
+  The refresh token is sent as the `refresh_token` cookie, which FusionAuth reads in place of the `refreshToken` query parameter, so it stays out of the request URL. A value a cookie cannot carry is sent as the query parameter.
+
   For more information, visit the FusionAuth API Documentation for [Issue a JWT](https://fusionauth.io/docs/v1/tech/apis/jwt#issue-a-jwt).
   """
   @spec issue_jwt_by_application_id(client(), String.t(), String.t(), String.t()) :: result()
   def issue_jwt_by_application_id(client, token, application_id, refresh_token) do
     client = jwt_client(client, "Bearer #{token}")
 
-    parameters = [
-      applicationId: application_id,
-      refreshToken: refresh_token
-    ]
+    {parameters, headers} =
+      case refresh_token do
+        nil ->
+          {[applicationId: application_id], []}
 
-    Tesla.get(
-      client,
-      @jwt_issue_url <> Utils.build_query_parameters(parameters)
+        value when is_binary(value) ->
+          if Regex.match?(@cookie_value, value),
+            do: {[applicationId: application_id], [{"cookie", "refresh_token=" <> value}]},
+            else: {[applicationId: application_id, refreshToken: value], []}
+      end
+
+    Tesla.get(client, @jwt_issue_url <> Utils.build_query_parameters(parameters),
+      headers: headers
     )
     |> FusionAuth.result()
   end
@@ -214,6 +222,8 @@ defmodule FusionAuth.JWT do
 
   This API may be authenticated using an Access Token. See Authentication for examples of authenticating using an Access Token. The token owner must match the identity in the access token if provided to be successful.
 
+  The token is sent in a JSON request body rather than a query parameter, so it stays out of request URLs and FusionAuth's HTTP access logs.
+
   ## Examples
       iex> FusionAuth.JWT.revoke_refresh_token(client, token)
       {
@@ -226,9 +236,7 @@ defmodule FusionAuth.JWT do
   """
   @spec revoke_refresh_token(client(), String.t()) :: result()
   def revoke_refresh_token(client, token) do
-    parameters = [token: token]
-
-    Tesla.delete(client, @jwt_refresh_url <> Utils.build_query_parameters(parameters))
+    Tesla.request(client, method: :delete, url: @jwt_refresh_url, body: %{token: token})
     |> FusionAuth.result()
   end
 

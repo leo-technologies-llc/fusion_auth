@@ -293,9 +293,7 @@ defmodule FusionAuth.Login do
   """
   @spec update_login_instant(client(), String.t(), boolean()) :: result()
   def logout_user(client, refresh_token, global \\ false) do
-    url = Tesla.build_url(@logout_url, %{global: global, refreshToken: refresh_token})
-
-    Tesla.post(client, url, %{})
+    Tesla.post(client, @logout_url, %{global: global, refreshToken: refresh_token})
     |> FusionAuth.result()
   end
 

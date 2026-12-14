@@ -275,7 +275,8 @@ defmodule FusionAuth.Users do
   """
   @spec get_user_by_login_id(FusionAuth.client(), String.t()) :: FusionAuth.result()
   def get_user_by_login_id(client, login_id) do
-    Tesla.get(client, @users_url <> "?loginId=#{login_id}") |> FusionAuth.result()
+    Tesla.get(client, @users_url <> "?loginId=#{URI.encode_www_form(login_id)}")
+    |> FusionAuth.result()
   end
 
   @doc """
@@ -285,7 +286,7 @@ defmodule FusionAuth.Users do
   """
   @spec get_user_by_email(FusionAuth.client(), String.t()) :: FusionAuth.result()
   def get_user_by_email(client, email) do
-    Tesla.get(client, @users_url <> "?email=#{email}") |> FusionAuth.result()
+    Tesla.get(client, @users_url <> "?email=#{URI.encode_www_form(email)}") |> FusionAuth.result()
   end
 
   @doc """
@@ -295,7 +296,8 @@ defmodule FusionAuth.Users do
   """
   @spec get_user_by_username(FusionAuth.client(), String.t()) :: FusionAuth.result()
   def get_user_by_username(client, username) do
-    Tesla.get(client, @users_url <> "?username=#{username}") |> FusionAuth.result()
+    Tesla.get(client, @users_url <> "?username=#{URI.encode_www_form(username)}")
+    |> FusionAuth.result()
   end
 
   @doc """
@@ -429,7 +431,7 @@ defmodule FusionAuth.Users do
   """
   @spec resend_verification_email(FusionAuth.client(), String.t()) :: FusionAuth.result()
   def resend_verification_email(client, email) do
-    Tesla.put(client, @users_url <> "/verify-email?email=#{email}", %{})
+    Tesla.put(client, @users_url <> "/verify-email?email=#{URI.encode_www_form(email)}", %{})
     |> FusionAuth.result()
   end
 

@@ -77,6 +77,20 @@ defmodule FusionAuth.UsersTest do
       assert email == retrieved_email
     end
 
+    test "get_user_by_email/2 finds an address with reserved characters", %{client: client} do
+      user = %{@user | email: "tom+jerry&co@email.com", username: "tom+jerry&co"}
+      {:ok, %{"user" => %{"id" => id}}, _} = Users.create_user(client, user)
+
+      assert {:ok, %{"user" => %{"id" => ^id}}, _} =
+               Users.get_user_by_email(client, "tom+jerry&co@email.com")
+
+      assert {:ok, %{"user" => %{"id" => ^id}}, _} =
+               Users.get_user_by_login_id(client, "tom+jerry&co@email.com")
+
+      assert {:ok, %{"user" => %{"id" => ^id}}, _} =
+               Users.get_user_by_username(client, "tom+jerry&co")
+    end
+
     test "get_user_by_email/2 returns a 404 status code if the user is not found", %{
       client: client
     } do
