@@ -1,6 +1,7 @@
 defmodule FusionAuth.LoginTest do
   use FusionAuth.DataCase
 
+  alias FusionAuth.JWT
   alias FusionAuth.Login
   alias FusionAuth.TestUtilities
   alias FusionAuth.Registrations
@@ -186,6 +187,15 @@ defmodule FusionAuth.LoginTest do
                  refresh_token,
                  true
                )
+    end
+
+    test "the refresh token no longer refreshes after logout", %{client: client} do
+      {:ok, %{"refreshToken" => refresh_token, "token" => token}, _} =
+        Login.login_user(client, @user[:email], @user[:password])
+
+      assert {:ok, _, %Tesla.Env{status: 200}} = JWT.refresh_jwt(client, refresh_token, token)
+      assert {:ok, "", %Tesla.Env{status: 200}} = Login.logout_user(client, refresh_token, false)
+      assert {:error, _, %Tesla.Env{status: 400}} = JWT.refresh_jwt(client, refresh_token, token)
     end
   end
 end

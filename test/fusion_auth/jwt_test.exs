@@ -44,6 +44,20 @@ defmodule FusionAuth.JWTTest do
                JWT.issue_jwt_by_application_id(client, token, @application_id, refresh_token)
     end
 
+    test "issue_jwt_by_application_id/4 exchanges the refresh token for a new one", %{
+      client: client,
+      token: token,
+      refresh_token: refresh_token
+    } do
+      assert {:ok, %{"refreshToken" => _}, %Tesla.Env{status: 200}} =
+               JWT.issue_jwt_by_application_id(client, token, @application_id, refresh_token)
+
+      assert {:ok, body, %Tesla.Env{status: 200}} =
+               JWT.issue_jwt_by_application_id(client, token, @application_id, nil)
+
+      refute Map.has_key?(body, "refreshToken")
+    end
+
     test "issue_jwt_by_application_id/4 sends 401 when using an invalid token", %{
       client: client,
       refresh_token: refresh_token
