@@ -178,6 +178,20 @@ defmodule FusionAuth.JWTTest do
     } do
       assert {:ok, "", %Tesla.Env{status: 200}} = JWT.revoke_refresh_token(client, refresh_token)
     end
+
+    test "revoke_refresh_token/2 revokes the token so it can no longer refresh", %{
+      client: client,
+      refresh_token: refresh_token,
+      token: token
+    } do
+      assert {:ok, "", %Tesla.Env{status: 200}} = JWT.revoke_refresh_token(client, refresh_token)
+      assert {:error, _, %Tesla.Env{status: 400}} = JWT.refresh_jwt(client, refresh_token, token)
+    end
+
+    test "revoke_refresh_token/2 returns a 404 for an unknown token", %{client: client} do
+      assert {:error, _, %Tesla.Env{status: 404}} =
+               JWT.revoke_refresh_token(client, "unknown+refresh/token==")
+    end
   end
 
   describe "Validate Access Token" do

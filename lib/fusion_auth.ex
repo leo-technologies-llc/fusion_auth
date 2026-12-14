@@ -90,7 +90,7 @@ defmodule FusionAuth do
   def result({:ok, %{status: status, body: body} = env}) when status >= 300 do
     Logger.warning("""
       FusionAuth request resulted in a status code >= 300.
-      Env: #{inspect(env)}
+      Request: #{FusionAuth.LogRedaction.describe(env)}
     """)
 
     {:error, body, env}
@@ -100,7 +100,7 @@ defmodule FusionAuth do
   def result({:error, any}) do
     Logger.error("""
       FusionAuth request resulted in an error.
-      Error: #{inspect(any)}
+      Error: #{FusionAuth.LogRedaction.inspect_redacted(any)}
     """)
 
     {:error, %{}, any}

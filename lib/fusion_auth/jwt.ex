@@ -214,6 +214,8 @@ defmodule FusionAuth.JWT do
 
   This API may be authenticated using an Access Token. See Authentication for examples of authenticating using an Access Token. The token owner must match the identity in the access token if provided to be successful.
 
+  The token is sent in a JSON request body rather than a query parameter, so it stays out of request URLs and FusionAuth's HTTP access logs.
+
   ## Examples
       iex> FusionAuth.JWT.revoke_refresh_token(client, token)
       {
@@ -226,9 +228,7 @@ defmodule FusionAuth.JWT do
   """
   @spec revoke_refresh_token(client(), String.t()) :: result()
   def revoke_refresh_token(client, token) do
-    parameters = [token: token]
-
-    Tesla.delete(client, @jwt_refresh_url <> Utils.build_query_parameters(parameters))
+    Tesla.request(client, method: :delete, url: @jwt_refresh_url, body: %{token: token})
     |> FusionAuth.result()
   end
 
